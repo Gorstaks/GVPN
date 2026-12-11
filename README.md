@@ -242,3 +242,10 @@ This means:
 ## License
 
 Public Domain - Use freely
+
+## Release and build dependencies
+
+- **Dependencies:** Windows, PowerShell, and the .NET Framework 4.8 compiler/build tools (`csc.exe`). The OpenVPN client and TAP driver are embedded inputs used by the build; the release executable packages them. No NuGet restore is required.
+- **Version:** update `AssemblyInformationalVersion` in `AssemblyInfo.cs`.
+- **Build:** run `./build.ps1 -Release` from the repository root; it creates `releases\<version>\GVPN.exe`.
+- **Publish manually:** authenticate `gh` with `gh auth login`, then run `gh release create v<VERSION> releases\<VERSION>\GVPN.exe --title "GVPN <VERSION>" --generate-notes`; alternatively create the tag/release in GitHub and upload the executable. Pushing code does not build or publish a release.
