@@ -1,138 +1,17 @@
-# GVPN - VPN Manager with Tray Icon
+# GVPN
 
-A minimal C# 4.8 / .NET Framework Windows Forms application that provides VPN management with a system tray icon and kill switch functionality.
+GVPN is a Windows tray app that connects to volunteer VPN Gate servers using a bundled OpenVPN client. A volunteer operator can observe connection information and unencrypted traffic. A tunnel cannot establish that the operator is trustworthy or make you anonymous.
 
-## 0.0.4 (current)
+## What version 0.0.4 changes
 
-GVPN now connects through the bundled OpenVPN 2.7.9 client to public VPNGate servers. Older sections below that mention L2TP/IPSec, `rasdial` or "MyVPN" describe 0.0.3 and earlier.
+- Running `GVPN.exe` requests administrator rights. It extracts OpenVPN and the TAP driver under `C:\Program Files\GVPN\openvpn`, creates a virtual network adapter and registers an elevated sign-in task.
+- Server availability and speed vary. The client rebuilds server configurations from an allowed set of options. Review [ConfigSanitizer.cs](ConfigSanitizer.cs) for the implementation.
+- The [kill switch](KillSwitch.cs) uses a persistent Windows Firewall rule on physical adapters with an exception for the selected VPN server. It can leave you offline after a crash. It cannot guarantee that every route or adapter is covered.
+- Use the tray's **View Logs** command to inspect `%APPDATA%\Sentinel\GVPN\vpn.log`. Logs can contain network information.
 
-- **Run:** download `GVPN.exe` (single file, ~7 MB) and start it. It asks for administrator rights: OpenVPN needs them to set up the adapter and routes.
-- **First run:** unpacks the embedded OpenVPN client and TAP-Windows6 driver to `C:\Program Files\GVPN\openvpn` (admin-only folder; files are re-checked against the embedded copy on every start), installs the driver, creates the "GVPN TAP" adapter, and registers an elevated sign-in task "GVPN" so it starts automatically afterwards.
-- **Servers:** reads the VPNGate list and each server's own OpenVPN config. Configs are rebuilt from an allowlist, so a hostile volunteer server cannot run scripts or plugins.
-- **Kill switch:** one Windows Firewall rule blocks traffic on physical adapters except to the current VPN server. It stays on through crashes and restarts; tray Exit turns it off.
-- **Logs:** `%APPDATA%\Sentinel\GVPN\vpn.log` (tray > View Logs).
-- **Remove:** `GVPN.exe --uninstall` (as administrator) removes the kill switch rule, the sign-in task, the adapter and `C:\Program Files\GVPN`, then delete GVPN.exe.
-- **Build:** `.\build.ps1` (dev) or `.\build.ps1 -Release` (creates `releases\<version>\`; version from `AssemblyInfo.cs`).
+## Disconnect or remove
 
-## Features
-
-- **System Tray Icon** - Minimalist UI that lives in the taskbar
-- **Auto-setup** - Automatically creates VPN connection on first run
-- **Auto-reconnect** - Automatically fetches the closest VPN server and maintains connection
-- **Kill Switch** - Blocks ALL traffic if VPN disconnects (firewall-based)
-- **Status Monitoring** - Real-time VPN status indicator (green = connected, red = disconnected)
-- **Manual Connect/Disconnect** - One-click VPN operations
-- **Logging** - Detailed logs saved to `vpn.log`
-- **Lightweight** - Single 30 KB executable with no external dependencies
-
-## Requirements
-
-- Windows 7 or later
-- .NET Framework 4.8
-
-## Installation & Usage
-
-**Just run GVPN.exe - that's it!**
-
-```powershell
-GVPN.exe
-```
-
-**First run:**
-- Right-click PowerShell.exe → "Run as Administrator"
-- Run GVPN.exe from the admin shell
-- GVPN automatically creates the "MyVPN" L2TP/IPSec VPN connection
-- Takes ~2-3 seconds on first launch
-- After that, no admin needed
-
-**After setup:**
-- GVPN minimizes to system tray
-- Automatically connects to the closest VPN Gate server
-- Monitors connection every 30 seconds
-- Auto-reconnects to a different server if disconnected
-
-## Usage
-
-### Tray Icon Menu
-
-Right-click the tray icon to access:
-
-- **Status** - Shows current connection status
-- **Connect Now** - Manually connect to the closest VPN
-- **Disconnect** - Disconnect from VPN
-- **Kill Switch** - Blocks ALL outbound traffic using Windows Firewall (prevents data leaks if VPN drops)
-- **View Logs** - Open `vpn.log` in default editor
-- **Exit** - Close application gracefully
-
-### Double-Click Tray Icon
-
-Shows a popup with current connection status.
-
-## Configuration
-
-Edit these constants in `VpnManager.cs` if needed:
-
-```csharp
-private const string VpnName = "MyVPN";      // Name of VPN connection
-private const string VpnUser = "vpn";        // VPN username (hardcoded for VPNGate)
-private const string VpnPass = "vpn";        // VPN password (hardcoded for VPNGate)
-```
-
-## VPN Servers
-
-The application fetches public VPN servers from:
-- **Source**: https://www.vpngate.net/api/iphone/
-- **Selection**: Automatically selects the server with the lowest ping (closest to you)
-- **Credentials**: Always vpn / vpn (VPNGate public credentials)
-
-## Logs
-
-Application logs are saved to `vpn.log` in the working directory with entries like:
-
-```
-2026-11-07 14:23:45 - Application started
-2026-11-07 14:23:46 - Checking if MyVPN connection exists...
-2026-11-07 14:23:47 - MyVPN connection created successfully
-2026-11-07 14:23:50 - Selected VPN: 158.217.184.31 (JP, ping: 1ms)
-2026-11-07 14:23:52 - Connected to 158.217.184.31
-```
-
-## Architecture
-
-- **Program.cs** - Entry point, creates main form
-- **VpnTrayApplication.cs** - Main form with tray icon UI and monitoring loop
-- **VpnManager.cs** - Handles all VPN operations (create, connect, disconnect, status, fetch servers)
-- **Logger.cs** - Thread-safe logging utility
-
-## Build
-
-```powershell
-cd E:\Gorstak\GVPN
-.\build.ps1
-```
-
-Or compile manually with csc:
-
-```powershell
-csc /target:winexe /out:bin\Release\GVPN.exe `
-  /reference:System.dll /reference:System.Windows.Forms.dll /reference:System.Drawing.dll `
-  Program.cs VpnTrayApplication.cs VpnManager.cs Logger.cs
-```
-
-## Compilation Details
-
-- **Language**: C# 5.0
-- **Framework**: .NET Framework 4.8
-- **Output Type**: Windows Executable (WinExe)
-- **References**: System, System.Core, System.Windows.Forms, System.Drawing
-- **Compiler**: csc.exe (C# Compiler from Visual Studio)
-
-## Known Limitations
-
-- Windows only (uses `rasdial.exe` for VPN operations)
-- Kill switch blocks outbound traffic when failover fails; doesn't create persistent blocks
-- VPN credentials hardcoded (VPNGate always uses vpn/vpn)
-- Requires first run as Administrator (to create VPN connection)
+Use **Exit** from the tray to remove the active block. To uninstall, run `GVPN.exe --uninstall` as administrator. Check the firewall rule, sign-in task and TAP adapter afterward, then remove the downloaded executable. Earlier L2TP setup instructions apply to older versions.
 
 ## Legal Disclaimer
 
@@ -198,47 +77,6 @@ GVPN is provided as-is for educational and personal use only. By using this soft
 
 If you do not agree with any of these terms, **do not use this software**.
 
-## Troubleshooting
-
-### "Connection attempt timed out" in logs
-This means:
-- GVPN created MyVPN correctly ✓
-- It's trying to connect to a VPNGate server
-- But the connection timed out after 10 seconds
-
-**Causes:**
-- Network can't reach VPNGate servers (firewall, ISP, region blocking)
-- ISP blocks L2TP protocol
-- All 5 selected servers are unreachable or rejecting connections
-- VPNGate service is down in your region
-
-**Solutions:**
-- Try running GVPN again (different servers might be available)
-- Check if you can access https://www.vpngate.net in your browser
-- Check with your ISP if they allow L2TP/IPSec VPN protocols
-- If blocked, you may need a different VPN protocol or service
-- Try disabling any antivirus/firewall temporarily
-
-### "MyVPN connection NOT FOUND" in logs
-- Make sure you ran GVPN.exe as Administrator on first launch
-- Right-click PowerShell.exe → "Run as Administrator"
-- Then run GVPN.exe again
-
-### Application won't start
-- Verify .NET Framework 4.8 is installed
-- Try running from Command Prompt to see error messages
-- Check Windows Event Viewer for errors
-
-### VPN server fetch fails
-- Verify internet connection (GVPN needs internet to fetch server list)
-- Try accessing https://www.vpngate.net in your browser
-- VPN Gate may be blocked in your region
-
-### Kill switch not working
-- Ensure you have administrator privileges
-- Check Windows Firewall is enabled
-- Review `vpn.log` for netsh errors
-
 ## License
 
 Public Domain - Use freely
@@ -248,4 +86,4 @@ Public Domain - Use freely
 - **Dependencies:** Windows, PowerShell, and the .NET Framework 4.8 compiler/build tools (`csc.exe`). The OpenVPN client and TAP driver are embedded inputs used by the build; the release executable packages them. No NuGet restore is required.
 - **Version:** update `AssemblyInformationalVersion` in `AssemblyInfo.cs`.
 - **Build:** run `./build.ps1 -Release` from the repository root; it creates `releases\<version>\GVPN.exe`.
-- **Publish manually:** authenticate `gh` with `gh auth login`, then run `gh release create v<VERSION> releases\<VERSION>\GVPN.exe --title "GVPN <VERSION>" --generate-notes`; alternatively create the tag/release in GitHub and upload the executable. Pushing code does not build or publish a release.
+- **Publish manually:** authenticate `gh` with `gh auth login`, then run `gh release create v<VERSION> releases\<VERSION>\GVPN.exe --title "GVPN <VERSION>" --generate-notes`; alternatively create the tag/release in GitHub and upload the executable. Check workflow triggers before publishing manually.
