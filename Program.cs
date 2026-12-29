@@ -29,14 +29,15 @@ namespace GVPN
                 if (!createdNew)
                     return;
 
-                RemoveLegacyRunKey();
+                bool browse = Array.Exists(args, a => string.Equals(a, "--servers", StringComparison.OrdinalIgnoreCase));
+                if (!browse) RemoveLegacyRunKey();
 
                 // Standalone single exe: unpack the embedded OpenVPN client + TAP driver first.
                 BundledOpenVpn.EnsureExtracted(new Logger("vpn.log"));
 
                 Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);
-                Application.Run(new VpnTrayApplication());
+                Application.Run(new VpnTrayApplication(browse));
             }
         }
 

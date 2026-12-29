@@ -136,7 +136,14 @@ namespace GVPN
                 return null;
 
             string head = "dev tun\nproto " + (proto == "tcp" ? "tcp-client" : "udp") + "\nremote " + serverIp + " " + port + "\n";
-            return head + output;
+            // Detect silent network loss even if the relay supplies no keepalive.
+            string bodyText = output.ToString();
+            if (!Regex.IsMatch(bodyText, @"(?m)^keepalive "))
+            {
+                if (!Regex.IsMatch(bodyText, @"(?m)^ping ")) head += "ping 10\n";
+                if (!Regex.IsMatch(bodyText, @"(?m)^ping-restart ")) head += "ping-restart 60\n";
+            }
+            return head + bodyText;
         }
     }
 }

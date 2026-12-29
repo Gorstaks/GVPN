@@ -27,7 +27,7 @@ $cscExe = @(
 if (-not $cscExe) { throw "csc.exe not found. Install .NET Framework 4.8 or Visual Studio." }
 
 $sourceFiles = @(
-    "Program.cs", "VpnTrayApplication.cs", "VpnListForm.cs", "VpnManager.cs",
+    "Program.cs", "VpnTrayApplication.cs", "VpnListForm.cs", "VpnManager.cs", "ServerRanking.cs",
     "ConfigSanitizer.cs", "KillSwitch.cs", "SelfSetup.cs", "BundledOpenVpn.cs", "AssemblyInfo.cs", "Logger.cs"
 ) | ForEach-Object { Join-Path $projectDir $_ }
 
@@ -38,7 +38,7 @@ $openVpnSrc = Join-Path $projectDir "thirdparty\openvpn"
 if (-not (Test-Path (Join-Path $openVpnSrc "bin\openvpn.exe"))) {
     throw "Bundled OpenVPN missing at $openVpnSrc (see thirdparty\openvpn\README.txt)"
 }
-$resourceArgs = @()
+$resourceArgs = @("/resource:$projectDir\dbip-v4.gz,GVPN.dbip-v4.gz")
 Get-ChildItem $openVpnSrc -Recurse -File | ForEach-Object {
     if ($_.Extension -in '.exe', '.dll', '.sys', '.cat') {
         $sig = Get-AuthenticodeSignature $_.FullName
@@ -49,7 +49,7 @@ Get-ChildItem $openVpnSrc -Recurse -File | ForEach-Object {
 }
 
 # Microsoft.CSharp: KillSwitch/SelfSetup use 'dynamic' for the Firewall and Task Scheduler COM APIs.
-$references = @("System.dll", "System.Core.dll", "System.Windows.Forms.dll", "System.Drawing.dll", "Microsoft.CSharp.dll") |
+$references = @("System.dll", "System.Device.dll", "System.Core.dll", "System.Windows.Forms.dll", "System.Drawing.dll", "Microsoft.CSharp.dll") |
     ForEach-Object { "/reference:$_" }
 
 # requireAdministrator: openvpn.exe configures the TAP adapter/routes, the kill switch edits
@@ -69,7 +69,9 @@ if ($Release) {
     # A release is the single exe; users download it and run it.
     $releaseDir = Join-Path $projectDir "releases\$version"
     New-Item -ItemType Directory -Path $releaseDir -Force | Out-Null
-    Get-ChildItem $releaseDir -Force | Remove-Item -Recurse -Force
+
     Copy-Item $outputExe -Destination $releaseDir
+    $hash = (Get-FileHash -LiteralPath (Join-Path $releaseDir "GVPN.exe") -Algorithm SHA256).Hash.ToLowerInvariant()
+    Set-Content -LiteralPath (Join-Path $releaseDir "SHA256SUMS.txt") -Encoding ASCII -Value "$hash  GVPN.exe"
     Write-Host "Release created: releases\$version\GVPN.exe" -ForegroundColor Green
 }

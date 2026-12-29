@@ -49,16 +49,23 @@ jobs:
       - name: Build
         shell: powershell
         run: ./build.ps1 -Release
+      - name: Test server browser and verify release checksum
+        shell: powershell
+        run: |
+          ./test-browser.ps1
+          $dir = "releases\${{ steps.ver.outputs.version }}"
+          $digest = (Get-FileHash "$dir\GVPN.exe" -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ((Get-Content "$dir\SHA256SUMS.txt" -Raw).Trim() -cne "$digest  GVPN.exe") { throw 'Checksum mismatch' }
       - name: Publish release
         if: steps.exists.outputs.publish == 'true'
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $files = @(Get-ChildItem releases\*\GVPN.exe -File | ForEach-Object FullName)
-          if ($files.Count -eq 0) { throw 'No release files produced' }
+          $dir = "releases\${{ steps.ver.outputs.version }}"
+          $files = @("$dir\GVPN.exe", "$dir\SHA256SUMS.txt")
           gh release create "v${{ steps.ver.outputs.version }}" @files `
             --title "GVPN ${{ steps.ver.outputs.version }}" `
             --target ${{ github.sha }} `
-            --generate-notes
+            --latest --generate-notes
           if ($LASTEXITCODE -ne 0) { throw 'gh release create failed' }

@@ -35,6 +35,7 @@
   <ItemGroup>
     <Reference Include="System" />
     <Reference Include="System.Core" />
+    <Reference Include="System.Device" />
     <Reference Include="System.Xml.Linq" />
     <Reference Include="System.Data.DataSetExtensions" />
     <Reference Include="Microsoft.CSharp" />
@@ -50,6 +51,8 @@
     <Compile Include="VpnTrayApplication.cs" />
     <Compile Include="VpnListForm.cs" />
     <Compile Include="VpnManager.cs" />
+    <Compile Include="ServerRanking.cs" />
+    <EmbeddedResource Include="dbip-v4.gz"><LogicalName>GVPN.dbip-v4.gz</LogicalName></EmbeddedResource>
     <Compile Include="Logger.cs" />
     <Compile Include="ConfigSanitizer.cs" />
     <Compile Include="KillSwitch.cs" />

@@ -9,7 +9,8 @@ namespace GVPN
 {
     public partial class VpnTrayApplication : Form
     {
-        private const int MonitorIntervalMs = 30000;
+        private const int MonitorIntervalMs = 1000;
+        private const int RetryBackoffMs = 10000;
         private const int FailoverServers = 5;
 
         private NotifyIcon trayIcon;
@@ -19,11 +20,17 @@ namespace GVPN
         private volatile bool isConnected;
         // Set by "Disconnect": stop auto-reconnecting until the user connects again.
         private volatile bool userDisconnected;
+        private volatile bool pickingServer;
         private readonly Logger logger;
         private readonly VpnManager vpnManager;
 
-        public VpnTrayApplication()
+        private readonly bool browseOnlyAtStartup;
+
+        public VpnTrayApplication(bool browse = false)
         {
+            browseOnlyAtStartup = browse;
+            userDisconnected = browse;
+            if (browse) Shown += ConnectManual_Click;
             logger = new Logger("vpn.log");
             logger.Log("=== GVPN " + Application.ProductVersion + " starting" + (SelfSetup.IsSentinelManaged ? " (Sentinel-managed)" : " (standalone)") + " ===");
             vpnManager = new VpnManager(logger);
@@ -134,7 +141,7 @@ namespace GVPN
             try
             {
                 SelfSetup.EnsureTapAdapter(logger);
-                if (!SelfSetup.IsSentinelManaged)
+                if (!browseOnlyAtStartup && !SelfSetup.IsSentinelManaged)
                     SelfSetup.EnsureSignInTask(logger);
             }
             catch (Exception ex)
@@ -142,58 +149,81 @@ namespace GVPN
                 logger.Log("Self-setup error: " + ex.Message);
             }
 
+            DateTime nextMaintenance = DateTime.MinValue;
             while (isRunning)
             {
                 try
                 {
+                    var previousServer = vpnManager.CurrentServer;
                     bool wasConnected = isConnected;
                     isConnected = vpnManager.CheckVpnStatus();
 
-                    if (wasConnected && !isConnected)
-                        logger.Log("VPN connection lost");
+                    if (isConnected && vpnManager.StopIfTrafficStalled(
+                        () => !isRunning || userDisconnected || pickingServer))
+                    {
+                        isConnected = false;
+                        UpdateTrayIconFromWorker();
+                    }
 
-                    if (!isConnected && !userDisconnected)
+                    bool maintenance = DateTime.UtcNow >= nextMaintenance;
+                    if (maintenance) nextMaintenance = DateTime.UtcNow.AddSeconds(30);
+                    if (wasConnected && !isConnected && !pickingServer && !userDisconnected)
+                    {
+                        vpnManager.RecordDrop(vpnManager.CurrentServer);
+                        logger.Log("VPN connection lost");
+                    }
+
+                    if (!isConnected && !userDisconnected && !pickingServer)
                     {
                         // Keep retrying whether or not the kill switch is on; with it on, traffic
                         // stays blocked (except to the server being dialled) until this succeeds.
-                        isConnected = ReconnectWithFailover();
+                        isConnected = ReconnectWithFailover(wasConnected);
                     }
-                    else if (isConnected && vpnManager.KillSwitch.IsEnabled)
+                    else if (maintenance && isConnected && vpnManager.KillSwitch.IsEnabled)
                     {
                         // Re-apply so newly attached adapters (Wi-Fi, USB tether) are covered.
                         vpnManager.KillSwitch.Apply(vpnManager.CurrentServer != null ? vpnManager.CurrentServer.IP : null);
                     }
 
-                    UpdateTrayIconFromWorker();
+                    if (maintenance || wasConnected != isConnected || (isConnected && vpnManager.CurrentServer != previousServer))
+                        UpdateTrayIconFromWorker();
                 }
                 catch (Exception ex)
                 {
                     logger.Log("Monitor error: " + ex.Message);
                 }
 
-                for (int waited = 0; waited < MonitorIntervalMs && isRunning; waited += 500)
+                int delay = isConnected || pickingServer || userDisconnected ? MonitorIntervalMs : RetryBackoffMs;
+                for (int waited = 0; waited < delay && isRunning; waited += 500)
                     Thread.Sleep(500);
             }
         }
 
-        private bool ReconnectWithFailover()
+        private bool ReconnectWithFailover(bool recovering)
         {
-            List<VpnServer> servers = vpnManager.GetAllVpnServers();
+            List<VpnServer> servers = recovering ? vpnManager.ReconnectCandidates() : vpnManager.GetAllVpnServers();
             if (servers.Count == 0)
             {
                 logger.Log("No servers available for failover");
                 return false;
             }
-            bool ok = vpnManager.ConnectVpnWithFailover(servers, FailoverServers);
-            if (!ok && vpnManager.KillSwitch.IsEnabled)
+            if (vpnManager.CheckVpnStatus()) return true;
+            bool ok = vpnManager.ConnectVpnWithFailover(servers, FailoverServers,
+                () => !isRunning || userDisconnected || pickingServer);
+            if (!ok && !pickingServer && !vpnManager.CheckVpnStatus() && vpnManager.KillSwitch.IsEnabled)
                 vpnManager.KillSwitch.Apply(null); // nothing connected: allow no server at all
             return ok;
         }
 
         private void ConnectManual_Click(object sender, EventArgs e)
         {
-            using (var form = new VpnListForm(vpnManager, logger))
-                form.ShowDialog();
+            pickingServer = true;
+            try
+            {
+                using (var form = new VpnListForm(vpnManager, logger))
+                    form.ShowDialog();
+            }
+            finally { pickingServer = false; }
             isConnected = vpnManager.CheckVpnStatus();
             if (isConnected) userDisconnected = false;
             UpdateTrayIcon();

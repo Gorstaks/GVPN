@@ -38,3 +38,6 @@ Thumbs.db
 !thirdparty/openvpn/bin/
 !thirdparty/openvpn/**/*.exe
 !thirdparty/openvpn/**/*.dll
+
+# Checksums accompany the specific executable produced by each release build.
+releases/*/SHA256SUMS.txt
