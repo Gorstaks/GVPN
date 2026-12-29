@@ -12,6 +12,7 @@
     <FileAlignment>512</FileAlignment>
     <TargetFrameworkProfile />
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>GVPN.ico</ApplicationIcon>
   </PropertyGroup>
   <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
     <PlatformTarget>AnyCPU</PlatformTarget>
@@ -52,6 +53,7 @@
     <Compile Include="VpnListForm.cs" />
     <Compile Include="VpnManager.cs" />
     <Compile Include="ServerRanking.cs" />
+    <EmbeddedResource Include="GVPN.ico"><LogicalName>GVPN.GVPN.ico</LogicalName></EmbeddedResource>
     <EmbeddedResource Include="dbip-v4.gz"><LogicalName>GVPN.dbip-v4.gz</LogicalName></EmbeddedResource>
     <Compile Include="Logger.cs" />
     <Compile Include="ConfigSanitizer.cs" />

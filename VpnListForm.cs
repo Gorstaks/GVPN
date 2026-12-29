@@ -37,6 +37,7 @@ namespace GVPN
             manager = vpnManager;
             this.logger = logger;
             Text = "GVPN";
+            Icon = new Icon(typeof(VpnListForm), "GVPN.ico");
             Font = new Font("Segoe UI", 10);
             BackColor = Navy;
             ForeColor = Color.White;

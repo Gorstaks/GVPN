@@ -44,6 +44,7 @@ namespace GVPN
             StartPosition = FormStartPosition.Manual;
             Location = new System.Drawing.Point(-32000, -32000);
 
+            Icon = new System.Drawing.Icon(typeof(VpnTrayApplication), "GVPN.ico");
             SetupTrayIcon();
 
             if (!vpnManager.EnsureOpenVpnAvailable())
@@ -77,26 +78,12 @@ namespace GVPN
 
             trayIcon = new NotifyIcon
             {
-                Icon = CreateIcon(false),
+                Icon = this.Icon,
                 ContextMenuStrip = trayMenu,
                 Text = "GVPN - Disconnected",
                 Visible = true
             };
             trayIcon.MouseDoubleClick += TrayIcon_DoubleClick;
-        }
-
-        private static System.Drawing.Icon CreateIcon(bool connected)
-        {
-            using (var bitmap = new System.Drawing.Bitmap(16, 16))
-            {
-                using (var g = System.Drawing.Graphics.FromImage(bitmap))
-                using (var brush = new System.Drawing.SolidBrush(connected ? System.Drawing.Color.LimeGreen : System.Drawing.Color.Red))
-                {
-                    g.Clear(System.Drawing.Color.Transparent);
-                    g.FillEllipse(brush, 2, 2, 12, 12);
-                }
-                return System.Drawing.Icon.FromHandle(bitmap.GetHicon());
-            }
         }
 
         private void UpdateTrayIcon()
@@ -115,7 +102,7 @@ namespace GVPN
                 var ksItem = trayMenu.Items["KillSwitchItem"] as ToolStripMenuItem;
                 if (ksItem != null) ksItem.Text = "&Kill Switch: " + (ks ? "ON" : "OFF");
 
-                trayIcon.Icon = CreateIcon(isConnected);
+
                 string tip = "GVPN - " + status;
                 trayIcon.Text = tip.Length > 63 ? tip.Substring(0, 63) : tip; // NotifyIcon limit
             }

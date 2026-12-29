@@ -38,7 +38,7 @@ $openVpnSrc = Join-Path $projectDir "thirdparty\openvpn"
 if (-not (Test-Path (Join-Path $openVpnSrc "bin\openvpn.exe"))) {
     throw "Bundled OpenVPN missing at $openVpnSrc (see thirdparty\openvpn\README.txt)"
 }
-$resourceArgs = @("/resource:$projectDir\dbip-v4.gz,GVPN.dbip-v4.gz")
+$resourceArgs = @("/resource:$projectDir\dbip-v4.gz,GVPN.dbip-v4.gz", "/resource:$projectDir\GVPN.ico,GVPN.GVPN.ico")
 Get-ChildItem $openVpnSrc -Recurse -File | ForEach-Object {
     if ($_.Extension -in '.exe', '.dll', '.sys', '.cat') {
         $sig = Get-AuthenticodeSignature $_.FullName
@@ -56,7 +56,7 @@ $references = @("System.dll", "System.Device.dll", "System.Core.dll", "System.Wi
 # firewall rules, and first run installs the TAP driver.
 $manifest = Join-Path $projectDir "app.manifest"
 
-& $cscExe /nologo /target:winexe /out:"$outputExe" /platform:anycpu /optimize+ /win32manifest:"$manifest" $references $resourceArgs $sourceFiles
+& $cscExe /nologo /target:winexe /out:"$outputExe" /platform:anycpu /optimize+ /win32manifest:"$manifest" "/win32icon:$projectDir\GVPN.ico" $references $resourceArgs $sourceFiles
 if ($LASTEXITCODE -ne 0) { throw "Build failed with exit code $LASTEXITCODE" }
 
 # A stale openvpn\ folder beside the exe would take precedence over the embedded copy.
