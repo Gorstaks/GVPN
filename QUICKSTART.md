@@ -1,122 +1,38 @@
-# GVpnCSharp - Quick Start Guide
+# GVPN quick start
 
-## What You Have
+GVPN runs on x64 Windows with .NET Framework 4.8. The standalone executable contains OpenVPN, a TAP driver and an offline IPv4 location index. You do not need a Windows VPN profile, separate credentials or a certificate file.
 
-A lightweight Windows VPN manager based on your Python GVpn script, now written in C# 5.0 for .NET 4.8. It runs as a system tray icon and automatically maintains VPN connectivity.
+## Install or update
 
-## Files
+1. In GCenter, refresh the catalog and select **GVPN**. Choose **Install** or **Update**, then **Launch installed**. For a standalone copy, download `GVPN.exe` and `SHA256SUMS.txt` from the [latest release](https://github.com/Gorstaks/GVPN/releases/latest) into the same folder.
+2. For a manual download, run the following in PowerShell from that folder. Stop if the check fails.
 
-```
-GVpnCSharp/
-├── Program.cs                  # Entry point
-├── VpnTrayApplication.cs       # UI and monitoring loop
-├── VpnManager.cs              # VPN operations (connect/disconnect/status)
-├── Logger.cs                  # Thread-safe logging
-├── GVpnCSharp.csproj          # Project file for MSBuild
-├── build.ps1                  # PowerShell build script
-├── README.md                  # Full documentation
-└── bin/Release/
-    └── GVpn.exe               # Compiled executable
-```
-
-## Build & Run
-
-### Build (if you modify code):
 ```powershell
-cd E:\Gorstak\GVpnCSharp
-.\build.ps1
+$hash = (Get-FileHash .\GVPN.exe -Algorithm SHA256).Hash.ToLowerInvariant()
+if ((Get-Content .\SHA256SUMS.txt -Raw).Trim() -cne "$hash  GVPN.exe") {
+    throw "GVPN checksum mismatch"
+}
 ```
 
-### Run:
-```powershell
-.\bin\Release\GVpn.exe
-```
+3. Exit any older GVPN instance from its tray menu before starting the new one. Check the publisher and source before approving the Windows administrator prompt. The checksum verifies file integrity against the downloaded list.
 
-Or double-click `GVpn.exe` in File Explorer.
+## Choose a startup mode
 
-## First Time Setup
+| Launch | What happens |
+| --- | --- |
+| Double-click `GVPN.exe` | GVPN runs in the tray and attempts to connect automatically. Standalone mode registers an elevated sign-in task. |
+| Run `.\GVPN.exe --servers` | The browser opens without auto-connecting or registering a sign-in task. Existing sign-in tasks remain unchanged. |
 
-Before running, create a VPN connection in Windows:
+Both modes can unpack files under `%ProgramFiles%\GVPN\openvpn` and create the **GVPN TAP** adapter. Sentinel-managed installations use their own startup setup.
 
-1. **Settings** → **Network & Internet** → **VPN** → **Add a VPN connection**
-2. Fill in your VPN details (provider, server, username, password)
-3. **Name it "MyVPN"** (the app looks for this exact name)
-4. Save
+## Choose a server
 
-Alternatively, if you already have a different VPN connection, edit `VpnManager.cs` line 13:
-```csharp
-private const string VpnName = "MyVPN";  // Change to your VPN name
-```
-Then rebuild with `.\build.ps1`
+Right-click the cyan G and padlock in the notification area and choose **Connect...**. Look under hidden icons if necessary. The first directory download may take a minute. Subsequent visits can show cached rows while refreshing. Buttons dim while the list is being prepared.
 
-## Features (Click Tray Icon → Right-Click Menu)
+- Filter by country or IP. **Connect best** tries up to five distinct addresses from the filtered list.
+- **Connect selected** or a double-click tries just that row. **Prefer lowest latency** changes the automatic ranking for this session.
+- **Animations** controls the header motion. Hover over the tray icon or double-click it for connection status.
 
-| Option | Does What |
-|--------|-----------|
-| **Status** | Shows Connected/Disconnected |
-| **Connect Now** | Manually fetch closest VPN and connect |
-| **Disconnect** | Close VPN connection |
-| **Kill Switch** | Disconnect and exit app (use carefully!) |
-| **View Logs** | Open `vpn.log` for debugging |
-| **Exit** | Close app gracefully |
+**Disconnect** stops automatic reconnection until you connect again. If the [kill switch](KILLSWITCH.md) is on, disconnecting can leave the computer offline. **Exit** requests removal of the firewall block and closes GVPN.
 
-## How It Works
-
-1. **Starts** → Hides in system tray (green icon if connected, red if not)
-2. **Every 30 seconds** → Checks if VPN is connected
-3. **If disconnected** → Fetches list of public VPN servers from VPNGate.net
-4. **Picks closest server** (lowest ping) and connects automatically
-5. **Logs everything** to `vpn.log` in the working directory
-
-## Customization
-
-### Edit VPN credentials
-File: `VpnManager.cs`, lines 12-14
-```csharp
-private const string VpnName = "MyVPN";      // Your VPN connection name
-private const string VpnUser = "vpn";        // Your username
-private const string VpnPass = "vpn";        // Your password
-```
-
-### Change monitor interval
-File: `VpnTrayApplication.cs`, line 127
-```csharp
-Thread.Sleep(30000);  // Change 30000 to milliseconds you want (e.g., 60000 = 1 min)
-```
-
-Then rebuild: `.\build.ps1`
-
-## Troubleshooting
-
-| Problem | Solution |
-|---------|----------|
-| **"csc.exe not found"** | Install Visual Studio or Windows SDK |
-| **VPN won't connect** | Ensure "MyVPN" exists in Settings → Network → VPN |
-| **App won't start** | Right-click GVpn.exe → Properties → Compatibility → Run as Administrator |
-| **Can't see tray icon** | Icon may be hidden; check hidden icons in taskbar |
-| **No logs** | Check `vpn.log` exists in app's working directory |
-
-## Technical Details
-
-- **Language**: C# 5.0
-- **Framework**: .NET 4.8
-- **Compiler**: csc.exe (includes with .NET Framework)
-- **UI**: Windows Forms
-- **VPN Backend**: Uses Windows RAS (Remote Access Service) via `rasdial.exe`
-- **Server Source**: VPNGate.net API (free public VPN list)
-
-## Exe Size
-
-**~20 KB** - Just a tiny executable, no runtime files needed (uses built-in .NET 4.8)
-
-## Notes
-
-- The app runs in the background with NO window
-- Double-click tray icon to see status popup
-- Kill Switch disconnects VPN and closes app (can't be undone)
-- Logs are appended, so `vpn.log` grows over time - delete it occasionally
-- Works Windows 7+
-
-## Support
-
-For issues, check the full README.md or review `vpn.log` for error messages.
+See [VPN Gate setup and troubleshooting](SETUP_VPNGATE.md) for directory, adapter and connection problems.
