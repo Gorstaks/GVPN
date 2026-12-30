@@ -2,6 +2,10 @@
 param([string]$DirectoryFile)
 $ErrorActionPreference = 'Stop'
 [Reflection.Assembly]::LoadFrom("$PSScriptRoot\bin\Release\GVPN.exe") | Out-Null
+$assembly = [GVPN.VpnManager].Assembly
+if ($assembly.GetName().Version.ToString() -ne [Diagnostics.FileVersionInfo]::GetVersionInfo($assembly.Location).FileVersion) { throw 'Version mismatch' }
+if ($assembly.GetManifestResourceNames() -notcontains 'openvpn/bin/directory.exe') { throw 'Missing TLS helper' }
+if ($assembly.GetCustomAttributes([Runtime.Versioning.TargetFrameworkAttribute], $false)[0].FrameworkName -ne '.NETFramework,Version=v4.8') { throw 'Missing .NET TLS defaults' }
 $profileText = "client`ndev tun`nproto tcp`nremote example.test 443`nup forbidden`n<ca>`ntest`n</ca>"
 $encoded = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($profileText))
 $csv = (1..4 | ForEach-Object {

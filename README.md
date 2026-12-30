@@ -6,9 +6,11 @@ GVPN connects to volunteer VPN Gate relays using a bundled OpenVPN client. It ra
 
 [Download the latest release](https://github.com/Gorstaks/GVPN/releases/latest) | [Quick start](QUICKSTART.md) | [VPN Gate troubleshooting](SETUP_VPNGATE.md) | [Kill switch](KILLSWITCH.md)
 
-## Version 0.0.6
+## Version 0.0.7
 
-The executable, server browser and notification area now share the GVPN globe and padlock icon. The tray icon stays the same when the connection changes. Hover over it, double-click it or open its menu to check the current status.
+Server downloads now use Windows TLS defaults and include a fallback for systems where Windows cannot negotiate TLS with VPN Gate. No separate Git installation is needed.
+
+The executable, server browser and notification area share the GVPN globe and padlock icon. The tray icon stays the same when the connection changes. Hover over it, double-click it or open its menu to check the current status.
 
 ## Getting started
 
@@ -27,7 +29,7 @@ For standalone removal, exit GVPN and run `GVPN.exe --uninstall` as administrato
 
 ## VPN Gate connectivity
 
-GVPN fetches the directory over HTTPS. If Windows cannot negotiate TLS, GVPN can use the machine-wide Git for Windows installation at `Program Files\Git\usr\bin\openssl.exe` with certificate and hostname verification. If both attempts fail, GVPN uses its last HTTPS directory cache. The older HTTP cache is ignored.
+GVPN fetches the directory over HTTPS. If Windows cannot negotiate TLS, GVPN retries with a bundled Go TLS client that verifies the certificate and hostname. Git is no longer required. If both attempts fail, GVPN uses its last HTTPS directory cache. The older HTTP cache is ignored.
 
 In View Logs, `AUTH_FAILED` means the remote server refused the session. A server poll timeout means the relay did not respond in time. Connect best tries up to five distinct addresses and gives recently failed addresses lower priority for five minutes.
 
@@ -53,7 +55,7 @@ IP geolocation by [DB-IP](https://db-ip.com/). The [December 2026 DB-IP City Lit
 
 ## Building and releasing
 
-Use Windows PowerShell with the .NET Framework 4.8 build tools. From the repository root, run the following commands.
+Use Windows PowerShell with Go 1.27.5 and the .NET Framework 4.8 build tools. From the repository root, run the following commands.
 
 ```powershell
 .\build.ps1 -Release

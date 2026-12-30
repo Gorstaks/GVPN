@@ -46,6 +46,10 @@ jobs:
           }
           "publish=$publish" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
 
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.5'
+          cache: false
       - name: Build
         shell: powershell
         run: ./build.ps1 -Release

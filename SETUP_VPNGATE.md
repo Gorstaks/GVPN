@@ -23,7 +23,7 @@ Open **View Logs** from the tray. The main log is `%APPDATA%\Sentinel\GVPN\vpn.l
 | Symptom | What to check |
 | --- | --- |
 | Empty list | Clear the search field and wait for the first refresh. If a timeout appears, select **Refresh**. The kill switch can prevent a first download. |
-| TLS negotiation fails | Check the system clock and network. GVPN can retry using the machine-wide Git for Windows OpenSSL installation. Existing HTTPS cache entries remain available if the download fails. |
+| TLS negotiation fails | Check the system clock and network. GVPN can retry using its bundled TLS client. Existing HTTPS cache entries remain available if the download fails. |
 | No adapter or OpenVPN executable | Confirm the administrator prompt was accepted. Check the setup entries in the log and look for **GVPN TAP** in Windows network adapters. |
 | AUTH_FAILED | The relay refused the session. Try another endpoint. The message alone does not identify the reason. |
 | TCP failure or server poll timeout | The endpoint may be unavailable or the network may restrict that transport. Try another server or protocol. |

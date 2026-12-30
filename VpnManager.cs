@@ -139,36 +139,28 @@ namespace GVPN
             }
             catch (WebException ex)
             {
-                // Some Schannel installations cannot negotiate with VPN Gate.
-                // Only use the machine-wide Git installation, never a PATH lookup.
                 if (ex.Status != WebExceptionStatus.SecureChannelFailure) throw;
-                string exe = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
-                    @"Git\usr\bin\openssl.exe");
+                string exe = Path.Combine(BundledOpenVpn.ExtractDir, @"bin\directory.exe");
                 if (!File.Exists(exe)) throw;
-                try { return DownloadWithOpenSsl(exe); }
-                catch (TimeoutException) { return DownloadWithOpenSsl(exe); }
-                catch (IOException) { return DownloadWithOpenSsl(exe); }
+                try { return DownloadWithHelper(exe); }
+                catch (TimeoutException) { return DownloadWithHelper(exe); }
+                catch (IOException) { return DownloadWithHelper(exe); }
             }
         }
 
-        private static string DownloadWithOpenSsl(string exe)
+        private static string DownloadWithHelper(string exe)
         {
-            const string host = "www.vpngate.net";
-            var start = new ProcessStartInfo(exe, "s_client -quiet -connect " + host +
-                ":443 -servername " + host + " -verify_hostname " + host +
-                " -verify_return_error -ignore_unexpected_eof -min_protocol TLSv1.2")
+            var start = new ProcessStartInfo(exe)
             {
                 WorkingDirectory = Path.GetDirectoryName(exe),
                 UseShellExecute = false, CreateNoWindow = true,
-                RedirectStandardInput = true, RedirectStandardOutput = true,
+                RedirectStandardOutput = true,
                 RedirectStandardError = true, StandardOutputEncoding = Encoding.UTF8
             };
             using (var process = Process.Start(start))
             {
                 var response = process.StandardOutput.ReadToEndAsync();
                 var errors = process.StandardError.ReadToEndAsync();
-                process.StandardInput.Write("GET /api/iphone/ HTTP/1.0\r\nHost: " + host + "\r\nConnection: close\r\n\r\n");
-                process.StandardInput.Close();
                 if (!process.WaitForExit(35000))
                 {
                     process.Kill();
